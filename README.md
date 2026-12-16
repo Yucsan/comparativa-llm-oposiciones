@@ -2,11 +2,10 @@
 
 [![CI](https://github.com/Yucsan/clasificador-convocatorias/actions/workflows/ci.yml/badge.svg)](https://github.com/Yucsan/clasificador-convocatorias/actions/workflows/ci.yml)
 
-> **EN:** FastAPI service that classifies Spanish public-sector job announcements (BOE) with a local LLM
-> (Ollama, CPU only). Pydantic guardrails reject hallucinated or out-of-schema answers, an offline A/B
-> harness compares models and prompts against a hand-labelled set of 80 real announcements, every
-> experiment is logged to CSV, and the API exposes Prometheus metrics. CI runs lint and tests with a
-> mocked LLM, then builds and smoke-tests the Docker image.
+**[Read this README in English](README.en.md)**
+
+> **Hay una versión 2:** [Clasificador_trabajos_V2_React](https://github.com/Yucsan/Clasificador_trabajos_V2_React),
+> una web con una fila por plaza que se actualiza sola.
 
 Lee un anuncio de oposiciones del BOE y devuelve, validado:
 
