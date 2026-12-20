@@ -1,48 +1,28 @@
-# Clasificador de convocatorias de empleo público
+# 🧪 El experimento: comparativa de modelos de IA
 
-[![CI](https://github.com/Yucsan/clasificador-convocatorias/actions/workflows/ci.yml/badge.svg)](https://github.com/Yucsan/clasificador-convocatorias/actions/workflows/ci.yml)
+[![CI](https://github.com/Yucsan/comparativa-llm-oposiciones/actions/workflows/ci.yml/badge.svg)](https://github.com/Yucsan/comparativa-llm-oposiciones/actions/workflows/ci.yml)
 
 **[Read this README in English](README.en.md)**
 
-> **Hay una versión 2:** [Clasificador_trabajos_V2_React](https://github.com/Yucsan/Clasificador_trabajos_V2_React),
-> una web con una fila por plaza que se actualiza sola.
+**Aquí medimos qué modelo y qué instrucciones (prompts) funcionan mejor**, con 80 anuncios del BOE
+etiquetados a mano. **No es la web.**
 
-Lee un anuncio de oposiciones del BOE y devuelve, validado:
+👉 La aplicación que funciona está en [buscador-oposiciones-andalucia](https://github.com/Yucsan/buscador-oposiciones-andalucia).
 
-| Campo | Ejemplo |
-|---|---|
-| `tipo_anuncio` | convocatoria / modificacion |
-| `categoria` | peon_limpieza_subalterno, administrativo, informatica, policia_bomberos… |
-| `sistema` | oposicion / concurso_oposicion / concurso… |
-| `acceso` | libre / promocion_interna / movilidad / mixto |
-| `personal` | funcionario / laboral |
-| `plaza` | nombre literal de la plaza, copiado del anuncio |
+<p align="center">
+  <a href="https://yucsan.github.io/buscador-oposiciones-andalucia/"><img src="docs/boton-web.svg" width="440" alt="Ver la web funcionando"></a><br>
+  <sub>Se actualiza sola de lunes a sábado. No hay que instalar nada.</sub>
+</p>
 
-Con eso, una regla de negocio fija (no la decide el LLM) responde **¿puedo presentarme?**
-(`convocatoria` + turno `libre` o `mixto`).
+## Por qué hicimos esto
 
-## Arquitectura
+**El problema:** las oposiciones se publican repartidas entre varios boletines (BOE, BOP, BOJA), en textos
+largos y sin un formato común, y revisarlos a mano cada día no es viable. **El objetivo:** un sistema que
+lea los anuncios y extraiga solo lo que importa: qué plaza es y si te puedes presentar.
 
-```
-anuncio ──► POST /clasificar ──► prompt (v1 … v4) ──► Ollama (Qwen2.5, CPU)
-                                                         │  salida restringida a JSON Schema
-                                                         ▼
-                                 guardrails Pydantic ◄── JSON
-                                 · campos y valores cerrados (extra="forbid", Literal)
-                                 · la plaza citada debe aparecer en el texto (anti-alucinación)
-                                 · si falla: 1 reintento explicando el error; si vuelve a fallar → 502
-                                                         │
-                                 /metrics (Prometheus) · logs JSON · x-request-id
-```
-
-| Carpeta | Contenido |
-|---|---|
-| `app/` | API FastAPI, esquema y guardrails, prompts, cliente Ollama y LLM simulado, métricas |
-| `scripts/descargar_boe.py` | descarga anuncios de la API de datos abiertos del BOE |
-| `scripts/evaluar.py` | evaluación A/B offline y registro de experimentos |
-| `data/` | 201 anuncios públicos; 80 etiquetados a mano ([guía de etiquetado](data/GUIA_ETIQUETADO.md)) |
-| `experimentos/experimentos.csv` | una fila por experimento: fecha, commit, modelo, prompt y métricas |
-| `tests/` | tests con LLM simulado (sin GPU ni Ollama) |
+Antes de construir la web había que responder con datos a una pregunta: **¿puede una IA pequeña y gratuita,
+en un portátil sin GPU, hacer esto con fiabilidad?** Este repositorio es esa respuesta. Empieza por el BOE;
+BOP y BOJA quedan para más adelante.
 
 ## Resultados
 
@@ -93,6 +73,45 @@ Una respuesta rechazada por el guardrail cuenta como fallo en todas las métrica
 Siguientes pasos posibles: devolver una **lista de plazas** por anuncio en vez de una categoría `varias`,
 separar un conjunto de test que no se use para ajustar prompts y probar un modelo de 7–9B en una máquina
 con GPU.
+
+## Qué hace
+
+Lee un anuncio de oposiciones del BOE y devuelve, validado:
+
+| Campo | Ejemplo |
+|---|---|
+| `tipo_anuncio` | convocatoria / modificacion |
+| `categoria` | peon_limpieza_subalterno, administrativo, informatica, policia_bomberos… |
+| `sistema` | oposicion / concurso_oposicion / concurso… |
+| `acceso` | libre / promocion_interna / movilidad / mixto |
+| `personal` | funcionario / laboral |
+| `plaza` | nombre literal de la plaza, copiado del anuncio |
+
+Con eso, una regla de negocio fija (no la decide el LLM) responde **¿puedo presentarme?**
+(`convocatoria` + turno `libre` o `mixto`).
+
+## Arquitectura
+
+```
+anuncio ──► POST /clasificar ──► prompt (v1 … v4) ──► Ollama (Qwen2.5, CPU)
+                                                         │  salida restringida a JSON Schema
+                                                         ▼
+                                 guardrails Pydantic ◄── JSON
+                                 · campos y valores cerrados (extra="forbid", Literal)
+                                 · la plaza citada debe aparecer en el texto (anti-alucinación)
+                                 · si falla: 1 reintento explicando el error; si vuelve a fallar → 502
+                                                         │
+                                 /metrics (Prometheus) · logs JSON · x-request-id
+```
+
+| Carpeta | Contenido |
+|---|---|
+| `app/` | API FastAPI, esquema y guardrails, prompts, cliente Ollama y LLM simulado, métricas |
+| `scripts/descargar_boe.py` | descarga anuncios de la API de datos abiertos del BOE |
+| `scripts/evaluar.py` | evaluación A/B offline y registro de experimentos |
+| `data/` | 201 anuncios públicos; 80 etiquetados a mano ([guía de etiquetado](data/GUIA_ETIQUETADO.md)) |
+| `experimentos/experimentos.csv` | una fila por experimento: fecha, commit, modelo, prompt y métricas |
+| `tests/` | tests con LLM simulado (sin GPU ni Ollama) |
 
 ## Uso
 

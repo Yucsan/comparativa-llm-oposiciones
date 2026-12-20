@@ -1,55 +1,29 @@
-# Public-sector job announcement classifier
+# 🧪 The experiment: comparing AI models
 
-[![CI](https://github.com/Yucsan/clasificador-convocatorias/actions/workflows/ci.yml/badge.svg)](https://github.com/Yucsan/clasificador-convocatorias/actions/workflows/ci.yml)
+[![CI](https://github.com/Yucsan/comparativa-llm-oposiciones/actions/workflows/ci.yml/badge.svg)](https://github.com/Yucsan/comparativa-llm-oposiciones/actions/workflows/ci.yml)
 
 **[Leer este README en español](README.md)**
 
-> **There is a version 2:** [Clasificador_trabajos_V2_React](https://github.com/Yucsan/Clasificador_trabajos_V2_React),
-> a web app with one row per position, updated automatically.
+**This is where we measure which model and which prompts work best**, against 80 hand-labelled BOE
+announcements. **It is not the web app.**
 
-A FastAPI service that classifies Spanish public-sector job announcements from the Official State Gazette
-(BOE) with a local LLM (Ollama, CPU only). Pydantic guardrails reject hallucinated or out-of-schema answers,
-an offline A/B harness compares models and prompts against a hand-labelled set of 80 real announcements,
-every experiment is logged to CSV, and the API exposes Prometheus metrics. CI runs lint and tests with a
-mocked LLM, then builds and smoke-tests the Docker image.
+👉 The working application is in [buscador-oposiciones-andalucia](https://github.com/Yucsan/buscador-oposiciones-andalucia).
 
-It reads a job announcement and returns these validated fields (names and values are in Spanish, as in the
-source data):
+<p align="center">
+  <a href="https://yucsan.github.io/buscador-oposiciones-andalucia/"><img src="docs/boton-web-en.svg" width="440" alt="Open the live app"></a><br>
+  <sub>Updates itself Monday to Saturday. Nothing to install.</sub>
+</p>
 
-| Field | Meaning | Example values |
-|---|---|---|
-| `tipo_anuncio` | announcement type | convocatoria (call) / modificacion (amendment) |
-| `categoria` | job category | peon_limpieza_subalterno (cleaning/auxiliary), administrativo, informatica (IT), policia_bomberos (police/firefighters)… |
-| `sistema` | selection system | oposicion (exam) / concurso_oposicion (merits + exam) / concurso (merits)… |
-| `acceso` | who can apply | libre (open) / promocion_interna (internal promotion) / movilidad (transfer) / mixto (mixed) |
-| `personal` | employment type | funcionario (civil servant) / laboral (contract staff) |
-| `plaza` | position name | copied literally from the announcement |
+## Why we built this
 
-With those, a fixed business rule (not decided by the LLM) answers **can I apply?**
-(`convocatoria` + `libre` or `mixto` access).
+**The problem:** Spanish public-sector openings are scattered across several official gazettes (BOE, BOP,
+BOJA), written as long texts with no common format, and reading them by hand every day is not practical.
+**The goal:** a system that reads the announcements and extracts only what matters: which position it is
+and whether you can apply.
 
-## Architecture
-
-```
-announcement ──► POST /clasificar ──► prompt (v1 … v4) ──► Ollama (Qwen2.5, CPU)
-                                                              │  output constrained to JSON Schema
-                                                              ▼
-                                      Pydantic guardrails ◄── JSON
-                                      · closed set of fields and values (extra="forbid", Literal)
-                                      · the quoted position must appear in the text (anti-hallucination)
-                                      · on failure: 1 retry explaining the error; if it fails again → 502
-                                                              │
-                                      /metrics (Prometheus) · JSON logs · x-request-id
-```
-
-| Folder | Contents |
-|---|---|
-| `app/` | FastAPI API, schema and guardrails, prompts, Ollama client and mock LLM, metrics |
-| `scripts/descargar_boe.py` | downloads announcements from the BOE open-data API |
-| `scripts/evaluar.py` | offline A/B evaluation and experiment logging |
-| `data/` | 201 public announcements; 80 hand-labelled ([labelling guide](data/GUIA_ETIQUETADO.md), in Spanish) |
-| `experimentos/experimentos.csv` | one row per experiment: date, commit, model, prompt and metrics |
-| `tests/` | tests with a mock LLM (no GPU or Ollama needed) |
+Before building the web app we had to answer one question with data: **can a small, free AI model do this
+reliably on a laptop with no GPU?** This repository is that answer. It starts with the BOE; BOP and BOJA
+are left for later.
 
 ## Results
 
@@ -98,6 +72,52 @@ An answer rejected by the guardrail counts as a failure in every metric.
 
 Possible next steps: return a **list of positions** per announcement instead of a `varias` category, set
 aside a test set that is never used to tune prompts, and try a 7–9B model on a machine with a GPU.
+
+## What it does
+
+A FastAPI service that classifies Spanish public-sector job announcements from the Official State Gazette
+(BOE) with a local LLM (Ollama, CPU only). Pydantic guardrails reject hallucinated or out-of-schema answers,
+an offline A/B harness compares models and prompts against a hand-labelled set of 80 real announcements,
+every experiment is logged to CSV, and the API exposes Prometheus metrics. CI runs lint and tests with a
+mocked LLM, then builds and smoke-tests the Docker image.
+
+It reads a job announcement and returns these validated fields (names and values are in Spanish, as in the
+source data):
+
+| Field | Meaning | Example values |
+|---|---|---|
+| `tipo_anuncio` | announcement type | convocatoria (call) / modificacion (amendment) |
+| `categoria` | job category | peon_limpieza_subalterno (cleaning/auxiliary), administrativo, informatica (IT), policia_bomberos (police/firefighters)… |
+| `sistema` | selection system | oposicion (exam) / concurso_oposicion (merits + exam) / concurso (merits)… |
+| `acceso` | who can apply | libre (open) / promocion_interna (internal promotion) / movilidad (transfer) / mixto (mixed) |
+| `personal` | employment type | funcionario (civil servant) / laboral (contract staff) |
+| `plaza` | position name | copied literally from the announcement |
+
+With those, a fixed business rule (not decided by the LLM) answers **can I apply?**
+(`convocatoria` + `libre` or `mixto` access).
+
+## Architecture
+
+```
+announcement ──► POST /clasificar ──► prompt (v1 … v4) ──► Ollama (Qwen2.5, CPU)
+                                                              │  output constrained to JSON Schema
+                                                              ▼
+                                      Pydantic guardrails ◄── JSON
+                                      · closed set of fields and values (extra="forbid", Literal)
+                                      · the quoted position must appear in the text (anti-hallucination)
+                                      · on failure: 1 retry explaining the error; if it fails again → 502
+                                                              │
+                                      /metrics (Prometheus) · JSON logs · x-request-id
+```
+
+| Folder | Contents |
+|---|---|
+| `app/` | FastAPI API, schema and guardrails, prompts, Ollama client and mock LLM, metrics |
+| `scripts/descargar_boe.py` | downloads announcements from the BOE open-data API |
+| `scripts/evaluar.py` | offline A/B evaluation and experiment logging |
+| `data/` | 201 public announcements; 80 hand-labelled ([labelling guide](data/GUIA_ETIQUETADO.md), in Spanish) |
+| `experimentos/experimentos.csv` | one row per experiment: date, commit, model, prompt and metrics |
+| `tests/` | tests with a mock LLM (no GPU or Ollama needed) |
 
 ## Usage
 
