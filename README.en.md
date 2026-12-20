@@ -9,11 +9,6 @@ announcements. **It is not the web app.**
 
 👉 The working application is in [buscador-oposiciones-andalucia](https://github.com/Yucsan/buscador-oposiciones-andalucia).
 
-<p align="center">
-  <a href="https://yucsan.github.io/buscador-oposiciones-andalucia/"><img src="docs/boton-web-en.svg" width="440" alt="Open the live app"></a><br>
-  <sub>Updates itself Monday to Saturday. Nothing to install.</sub>
-</p>
-
 ## Why we built this
 
 **The problem:** Spanish public-sector openings are scattered across several official gazettes (BOE, BOP,

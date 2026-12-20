@@ -9,11 +9,6 @@ etiquetados a mano. **No es la web.**
 
 👉 La aplicación que funciona está en [buscador-oposiciones-andalucia](https://github.com/Yucsan/buscador-oposiciones-andalucia).
 
-<p align="center">
-  <a href="https://yucsan.github.io/buscador-oposiciones-andalucia/"><img src="docs/boton-web.svg" width="440" alt="Ver la web funcionando"></a><br>
-  <sub>Se actualiza sola de lunes a sábado. No hay que instalar nada.</sub>
-</p>
-
 ## Por qué hicimos esto
 
 **El problema:** las oposiciones se publican repartidas entre varios boletines (BOE, BOP, BOJA), en textos
